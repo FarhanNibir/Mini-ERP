@@ -1,0 +1,722 @@
+
+{% extends "layouts/base.html" %}
+
+{% block content %}
+
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">{{ page_title }}</h4>
+        <p class="text-muted mb-0">
+            Enter supplier invoice information and products
+        </p>
+    </div>
+
+    <a href="{% url 'purchases:purchase_invoice_list' %}" class="btn btn-light border">
+        <i class="bi bi-arrow-left me-1"></i> Back to Invoices
+    </a>
+</div>
+
+<form method="post" id="invoiceForm">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    {% if formset.non_form_errors %}
+        <div class="alert alert-danger">{{ formset.non_form_errors }}</div>
+    {% endif %}
+
+    <!-- INVOICE INFORMATION -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent">
+            <h6 class="mb-0">Invoice Information</h6>
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3">
+
+                {% for field in form %}
+                    <div class="{% if field.name == 'notes' %}col-12{% else %}col-md-4{% endif %}">
+
+                        <label for="{{ field.id_for_label }}" class="form-label">
+                            {{ field.label }}
+
+                            {% if field.field.required %}
+                                <span class="text-danger">*</span>
+                            {% endif %}
+                        </label>
+
+                        {{ field }}
+
+                        {% if field.errors %}
+                            <div class="text-danger small mt-1">
+                                {{ field.errors }}
+                            </div>
+                        {% endif %}
+
+                        {% if field.help_text %}
+                            <div class="form-text">{{ field.help_text }}</div>
+                        {% endif %}
+
+                    </div>
+                {% endfor %}
+
+            </div>
+        </div>
+    </div>
+
+    <!-- INVOICE ITEMS -->
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+            <h6 class="mb-0">Invoice Items</h6>
+
+            <button type="button" id="addItem" class="btn btn-sm btn-primary">
+                <i class="bi bi-plus-lg me-1"></i> Add Product
+            </button>
+        </div>
+
+        <div class="card-body p-0">
+
+            {{ formset.management_form }}
+
+            <div class="table-responsive">
+                <table class="table align-middle mb-0" id="itemsTable">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th style="min-width: 220px;">Product</th>
+                            <th style="min-width: 110px;">Quantity</th>
+                            <th style="min-width: 130px;">Unit Cost</th>
+                            <th style="min-width: 110px;">Discount %</th>
+                            <th style="min-width: 100px;">Tax %</th>
+                            <th style="min-width: 130px;" class="text-end">Line Total</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="itemsBody">
+
+                        {% for item_form in formset %}
+                            <tr class="invoice-item-row">
+
+                                {% for hidden in item_form.hidden_fields %}
+                                    {{ hidden }}
+                                {% endfor %}
+
+                                <td>
+                                    {{ item_form.product }}
+
+                                    {% if item_form.product.errors %}
+                                        <div class="text-danger small">
+                                            {{ item_form.product.errors }}
+                                        </div>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    {{ item_form.quantity }}
+
+                                    {% if item_form.quantity.errors %}
+                                        <div class="text-danger small">
+                                            {{ item_form.quantity.errors }}
+                                        </div>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    {{ item_form.unit_cost }}
+
+                                    {% if item_form.unit_cost.errors %}
+                                        <div class="text-danger small">
+                                            {{ item_form.unit_cost.errors }}
+                                        </div>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    {{ item_form.discount_percent }}
+
+                                    {% if item_form.discount_percent.errors %}
+                                        <div class="text-danger small">
+                                            {{ item_form.discount_percent.errors }}
+                                        </div>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    {{ item_form.tax_percent }}
+
+                                    {% if item_form.tax_percent.errors %}
+                                        <div class="text-danger small">
+                                            {{ item_form.tax_percent.errors }}
+                                        </div>
+                                    {% endif %}
+                                </td>
+
+                                <td class="text-end fw-semibold line-total">
+                                    0.00
+                                </td>
+
+                                <td>
+                                    <div class="d-none">
+                                        {{ item_form.DELETE }}
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm btn-outline-danger remove-item"
+                                        title="Remove item"
+                                    >
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </td>
+
+                            </tr>
+                        {% endfor %}
+
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOTALS -->
+    <div class="row justify-content-end mb-4">
+
+        <div class="col-md-5 col-lg-4">
+
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Subtotal</span>
+                        <strong id="subtotalDisplay">0.00</strong>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Discount</span>
+                        <strong id="discountDisplay">0.00</strong>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Tax</span>
+                        <strong id="taxDisplay">0.00</strong>
+                    </div>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between">
+                        <span class="fw-bold">Grand Total</span>
+                        <strong class="fs-5 text-primary" id="grandTotalDisplay">
+                            0.00
+                        </strong>
+                    </div>
+
+                    <div class="small text-muted mt-2">
+                        Final totals are calculated and saved by the server.
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- FORM ACTIONS -->
+    <div class="d-flex justify-content-end gap-2 mb-4">
+
+        <a href="{% url 'purchases:purchase_invoice_list' %}" class="btn btn-light border">
+            Cancel
+        </a>
+
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-check-lg me-1"></i>
+            {{ submit_label }}
+        </button>
+
+    </div>
+
+</form>
+
+
+<!-- EMPTY ITEM FORM TEMPLATE -->
+<template id="emptyFormTemplate">
+
+    <tr class="invoice-item-row">
+
+        {% for hidden in formset.empty_form.hidden_fields %}
+            {{ hidden }}
+        {% endfor %}
+
+        <td>
+            {{ formset.empty_form.product }}
+        </td>
+
+        <td>
+            {{ formset.empty_form.quantity }}
+        </td>
+
+        <td>
+            {{ formset.empty_form.unit_cost }}
+        </td>
+
+        <td>
+            {{ formset.empty_form.discount_percent }}
+        </td>
+
+        <td>
+            {{ formset.empty_form.tax_percent }}
+        </td>
+
+        <td class="text-end fw-semibold line-total">
+            0.00
+        </td>
+
+        <td>
+            <div class="d-none">
+                {{ formset.empty_form.DELETE }}
+            </div>
+
+            <button
+                type="button"
+                class="btn btn-sm btn-outline-danger remove-item"
+                title="Remove item"
+            >
+                <i class="bi bi-trash"></i>
+            </button>
+        </td>
+
+    </tr>
+
+</template>
+
+{% endblock %}
+
+
+{% block extra_js %}
+
+<!-- SAFE PURCHASE ORDER DATA -->
+{{ purchase_orders_data|json_script:"purchase-orders-data" }}
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    // ==================================================
+    // ELEMENTS
+    // ==================================================
+
+    const invoiceForm = document.getElementById("invoiceForm");
+
+    const purchaseOrderSelect = document.getElementById("id_purchase_order");
+    const companySelect = document.getElementById("id_company");
+    const supplierSelect = document.getElementById("id_supplier");
+    const warehouseSelect = document.getElementById("id_warehouse");
+
+    const itemsBody = document.getElementById("itemsBody");
+    const emptyFormTemplate = document.getElementById("emptyFormTemplate");
+    const addItemButton = document.getElementById("addItem");
+
+    const totalFormsInput = document.querySelector(
+        'input[name$="-TOTAL_FORMS"]'
+    );
+
+    if (!invoiceForm || !itemsBody || !totalFormsInput) {
+        return;
+    }
+
+
+    // ==================================================
+    // PURCHASE ORDER DATA
+    // ==================================================
+
+    const purchaseOrdersElement = document.getElementById(
+        "purchase-orders-data"
+    );
+
+    const purchaseOrders = purchaseOrdersElement
+        ? JSON.parse(purchaseOrdersElement.textContent)
+        : {};
+
+
+    // ==================================================
+    // NUMBER HELPER
+    // ==================================================
+
+    function numberValue(value) {
+
+        const parsed = parseFloat(value);
+
+        return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+
+    // ==================================================
+    // INVOICE TOTAL CALCULATION
+    // ==================================================
+
+    function calculateTotals() {
+
+        let subtotal = 0;
+        let discountTotal = 0;
+        let taxTotal = 0;
+        let grandTotal = 0;
+
+        const rows = itemsBody.querySelectorAll(".invoice-item-row");
+
+        rows.forEach(function (row) {
+
+            const deleteCheckbox = row.querySelector(
+                'input[type="checkbox"][name$="-DELETE"]'
+            );
+
+            if (deleteCheckbox && deleteCheckbox.checked) {
+                return;
+            }
+
+            const quantity = numberValue(
+                row.querySelector(".quantity-input")?.value
+            );
+
+            const unitCost = numberValue(
+                row.querySelector(".unit-cost-input")?.value
+            );
+
+            const discountPercent = numberValue(
+                row.querySelector(".discount-input")?.value
+            );
+
+            const taxPercent = numberValue(
+                row.querySelector(".tax-input")?.value
+            );
+
+            const gross = quantity * unitCost;
+
+            const discount = gross * discountPercent / 100;
+
+            const taxable = gross - discount;
+
+            const tax = taxable * taxPercent / 100;
+
+            const lineTotal = taxable + tax;
+
+            subtotal += gross;
+            discountTotal += discount;
+            taxTotal += tax;
+            grandTotal += lineTotal;
+
+            const lineTotalElement = row.querySelector(".line-total");
+
+            if (lineTotalElement) {
+                lineTotalElement.textContent = lineTotal.toFixed(2);
+            }
+
+        });
+
+        document.getElementById("subtotalDisplay").textContent =
+            subtotal.toFixed(2);
+
+        document.getElementById("discountDisplay").textContent =
+            discountTotal.toFixed(2);
+
+        document.getElementById("taxDisplay").textContent =
+            taxTotal.toFixed(2);
+
+        document.getElementById("grandTotalDisplay").textContent =
+            grandTotal.toFixed(2);
+    }
+
+
+    // ==================================================
+    // ADD INVOICE ITEM ROW
+    // ==================================================
+
+    function addInvoiceItem(item = null) {
+
+        const index = parseInt(totalFormsInput.value, 10);
+
+        let html = emptyFormTemplate.innerHTML;
+
+        html = html.replace(/__prefix__/g, index);
+
+        const temporaryContainer = document.createElement("tbody");
+
+        temporaryContainer.innerHTML = html.trim();
+
+        const newRow = temporaryContainer.firstElementChild;
+
+        if (!newRow) {
+            return;
+        }
+
+        itemsBody.appendChild(newRow);
+
+        totalFormsInput.value = index + 1;
+
+
+        // Populate product information when an item is provided.
+        if (item) {
+
+            const productSelect = newRow.querySelector(".product-select");
+
+            const quantityInput = newRow.querySelector(".quantity-input");
+
+            const unitCostInput = newRow.querySelector(".unit-cost-input");
+
+            const discountInput = newRow.querySelector(".discount-input");
+
+            const taxInput = newRow.querySelector(".tax-input");
+
+
+            if (productSelect) {
+
+                productSelect.value = item.product;
+
+                productSelect.dispatchEvent(
+                    new Event("change", { bubbles: true })
+                );
+            }
+
+
+            if (quantityInput) {
+                quantityInput.value = item.quantity;
+            }
+
+
+            if (unitCostInput) {
+                unitCostInput.value = item.unit_cost;
+            }
+
+
+            if (discountInput) {
+                discountInput.value = item.discount_percent;
+            }
+
+
+            // Purchase Order does not contain invoice tax.
+            if (taxInput && !taxInput.value) {
+                taxInput.value = "0";
+            }
+
+        }
+
+        calculateTotals();
+    }
+
+
+    // ==================================================
+    // REMOVE ITEM ROW
+    // ==================================================
+
+    itemsBody.addEventListener("click", function (event) {
+
+        const removeButton = event.target.closest(".remove-item");
+
+        if (!removeButton) {
+            return;
+        }
+
+        const row = removeButton.closest(".invoice-item-row");
+
+        if (!row) {
+            return;
+        }
+
+        const deleteCheckbox = row.querySelector(
+            'input[type="checkbox"][name$="-DELETE"]'
+        );
+
+        if (deleteCheckbox) {
+
+            deleteCheckbox.checked = true;
+
+            row.style.display = "none";
+
+        } else {
+
+            row.remove();
+
+        }
+
+        calculateTotals();
+    });
+
+
+    // ==================================================
+    // ADD PRODUCT BUTTON
+    // ==================================================
+
+    addItemButton.addEventListener("click", function () {
+
+        addInvoiceItem();
+
+    });
+
+
+    // ==================================================
+    // UPDATE INVOICE INFORMATION FROM PURCHASE ORDER
+    // ==================================================
+
+    function updateInvoiceInformation(order) {
+
+        if (companySelect) {
+
+            companySelect.value = order.company;
+
+            companySelect.dispatchEvent(
+                new Event("change", { bubbles: true })
+            );
+        }
+
+
+        if (supplierSelect) {
+
+            supplierSelect.value = order.supplier;
+
+            supplierSelect.dispatchEvent(
+                new Event("change", { bubbles: true })
+            );
+        }
+
+
+        if (warehouseSelect) {
+
+            warehouseSelect.value = order.warehouse;
+
+            warehouseSelect.dispatchEvent(
+                new Event("change", { bubbles: true })
+            );
+        }
+
+    }
+
+
+    // ==================================================
+    // POPULATE PRODUCTS FROM PURCHASE ORDER
+    // ==================================================
+
+    function populatePurchaseOrderItems(order) {
+
+        if (!order || !Array.isArray(order.items)) {
+            return;
+        }
+
+        // Clear existing invoice item rows.
+        itemsBody.innerHTML = "";
+
+        // Reset Django formset counter.
+        totalFormsInput.value = 0;
+
+        // Add every Purchase Order product.
+        order.items.forEach(function (item) {
+
+            addInvoiceItem(item);
+
+        });
+
+        calculateTotals();
+    }
+
+
+    // ==================================================
+    // PURCHASE ORDER CHANGE
+    // ==================================================
+
+    function updateFromPurchaseOrder() {
+
+        const orderId = purchaseOrderSelect.value;
+
+        if (!orderId) {
+            return;
+        }
+
+        const order = purchaseOrders[orderId];
+
+        if (!order) {
+            console.error("Purchase Order data not found:", orderId);
+            return;
+        }
+
+        // Update Company, Supplier and Warehouse.
+        updateInvoiceInformation(order);
+
+        // Populate all Purchase Order products.
+        populatePurchaseOrderItems(order);
+    }
+
+
+    if (purchaseOrderSelect) {
+
+        purchaseOrderSelect.addEventListener(
+            "change",
+            updateFromPurchaseOrder
+        );
+
+
+        // Automatically populate when a Purchase Order is
+        // already selected and there are no existing invoice products.
+        const existingProducts = Array.from(
+            itemsBody.querySelectorAll(".product-select")
+        ).some(function (select) {
+
+            return select.value !== "";
+
+        });
+
+
+        if (purchaseOrderSelect.value && !existingProducts) {
+
+            updateFromPurchaseOrder();
+
+        }
+
+    }
+
+
+    // ==================================================
+    // RECALCULATE WHEN ITEM VALUES CHANGE
+    // ==================================================
+
+    itemsBody.addEventListener("input", function (event) {
+
+        if (
+            event.target.matches(
+                ".quantity-input, .unit-cost-input, .discount-input, .tax-input"
+            )
+        ) {
+
+            calculateTotals();
+
+        }
+
+    });
+
+
+    itemsBody.addEventListener("change", function (event) {
+
+        if (
+            event.target.matches(
+                ".quantity-input, .unit-cost-input, .discount-input, .tax-input"
+            )
+        ) {
+
+            calculateTotals();
+
+        }
+
+    });
+
+
+    // ==================================================
+    // INITIAL TOTALS
+    // ==================================================
+
+    calculateTotals();
+
+});
+
+</script>
+
+{% endblock %}

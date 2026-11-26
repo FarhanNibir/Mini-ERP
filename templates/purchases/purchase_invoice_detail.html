@@ -1,0 +1,225 @@
+
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">Purchase Invoice Details</h4>
+        <p class="text-muted mb-0">{{ invoice.invoice_no }}</p>
+    </div>
+
+    <div class="d-flex gap-2">
+        <a href="{% url 'purchases:purchase_invoice_list' %}"
+           class="btn btn-light border">
+            <i class="bi bi-arrow-left me-1"></i> Back
+        </a>
+
+        {% if invoice.status == "DRAFT" %}
+            <a href="{% url 'purchases:purchase_invoice_edit' invoice.pk %}"
+               class="btn btn-outline-primary">
+                <i class="bi bi-pencil me-1"></i> Edit
+            </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">Invoice Information</h6>
+
+        {% if invoice.status == "POSTED" %}
+            <span class="badge bg-success">Posted</span>
+        {% elif invoice.status == "CANCELLED" %}
+            <span class="badge bg-danger">Cancelled</span>
+        {% else %}
+            <span class="badge bg-warning text-dark">Draft</span>
+        {% endif %}
+    </div>
+
+    <div class="card-body">
+        <div class="row g-4">
+            <div class="col-md-3">
+                <small class="text-muted d-block">Invoice Number</small>
+                <strong>{{ invoice.invoice_no }}</strong>
+            </div>
+
+            <div class="col-md-3">
+                <small class="text-muted d-block">Supplier Invoice Number</small>
+                <strong>{{ invoice.supplier_invoice_no|default:"—" }}</strong>
+            </div>
+
+            <div class="col-md-3">
+                <small class="text-muted d-block">Invoice Date</small>
+                <strong>{{ invoice.invoice_date|date:"d M Y" }}</strong>
+            </div>
+
+            <div class="col-md-3">
+                <small class="text-muted d-block">Due Date</small>
+                <strong>{{ invoice.due_date|date:"d M Y"|default:"—" }}</strong>
+            </div>
+
+            <div class="col-md-3">
+                <small class="text-muted d-block">Company</small>
+                <strong>{{ invoice.company.name }}</strong>
+            </div>
+
+            <div class="col-md-3">
+                <small class="text-muted d-block">Supplier</small>
+                <strong>{{ invoice.supplier.name }}</strong>
+            </div>
+
+            <div class="col-md-3">
+                <small class="text-muted d-block">Warehouse</small>
+                <strong>{{ invoice.warehouse.name }}</strong>
+            </div>
+
+            <div class="col-md-3">
+                <small class="text-muted d-block">Purchase Order</small>
+                {% if invoice.purchase_order %}
+                    <a href="{% url 'purchases:purchase_order_detail' invoice.purchase_order.pk %}">
+                        {{ invoice.purchase_order.order_no }}
+                    </a>
+                {% else %}
+                    <strong>—</strong>
+                {% endif %}
+            </div>
+
+            <div class="col-md-6">
+                <small class="text-muted d-block">Reference Number</small>
+                <strong>{{ invoice.reference_no|default:"—" }}</strong>
+            </div>
+
+            <div class="col-md-12">
+                <small class="text-muted d-block">Notes</small>
+                <p class="mb-0">{{ invoice.notes|default:"—"|linebreaksbr }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-transparent">
+        <h6 class="mb-0">Invoice Items</h6>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Product</th>
+                        <th class="text-end">Quantity</th>
+                        <th class="text-end">Unit Cost</th>
+                        <th class="text-end">Gross Amount</th>
+                        <th class="text-end">Discount</th>
+                        <th class="text-end">Tax</th>
+                        <th class="text-end">Line Total</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>
+                            <strong>{{ item.product.name }}</strong>
+                            <div class="small text-muted">{{ item.product.sku }}</div>
+                        </td>
+                        <td class="text-end">{{ item.quantity|floatformat:3 }}</td>
+                        <td class="text-end">{{ item.unit_cost|floatformat:2 }}</td>
+                        <td class="text-end">{{ item.gross_amount|floatformat:2 }}</td>
+                        <td class="text-end">{{ item.discount_amount|floatformat:2 }}</td>
+                        <td class="text-end">{{ item.tax_amount|floatformat:2 }}</td>
+                        <td class="text-end fw-semibold">{{ item.line_total|floatformat:2 }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">
+                            No invoice items found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="row justify-content-end mb-4">
+    <div class="col-md-5 col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Subtotal</span>
+                    <strong>{{ invoice.subtotal|floatformat:2 }}</strong>
+                </div>
+
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Discount</span>
+                    <strong>{{ invoice.discount_amount|floatformat:2 }}</strong>
+                </div>
+
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Tax</span>
+                    <strong>{{ invoice.tax_amount|floatformat:2 }}</strong>
+                </div>
+
+                <hr>
+
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="fw-bold">Grand Total</span>
+                    <strong class="fs-5 text-primary">
+                        {{ invoice.total_amount|floatformat:2 }}
+                    </strong>
+                </div>
+
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Paid Amount</span>
+                    <strong>{{ invoice.paid_amount|floatformat:2 }}</strong>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <span class="text-muted">Due Amount</span>
+                    <strong class="text-danger">
+                        {{ invoice.due_amount|floatformat:2 }}
+                    </strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if invoice.status == "DRAFT" %}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body d-flex flex-wrap gap-2">
+        <form method="post"
+              action="{% url 'purchases:purchase_invoice_post' invoice.pk %}"
+              onsubmit="return confirm('Post this invoice and update inventory stock?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-success">
+                <i class="bi bi-check-circle me-1"></i> Post Invoice
+            </button>
+        </form>
+
+        <form method="post"
+              action="{% url 'purchases:purchase_invoice_cancel' invoice.pk %}"
+              onsubmit="return confirm('Are you sure you want to cancel this invoice?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-warning">
+                <i class="bi bi-x-circle me-1"></i> Cancel Invoice
+            </button>
+        </form>
+
+        <form method="post"
+              action="{% url 'purchases:purchase_invoice_delete' invoice.pk %}"
+              onsubmit="return confirm('Permanently delete this draft invoice?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger">
+                <i class="bi bi-trash me-1"></i> Delete
+            </button>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
