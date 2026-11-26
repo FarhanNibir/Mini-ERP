@@ -91,19 +91,37 @@
 
         </div>
 
-        <a href="#" class="nav-link">
+       <a class="nav-link {% if ns == 'purchases' %}parent-active{% else %}collapsed{% endif %}"
+        data-bs-toggle="collapse"
+        href="#purchaseMenu"
+        role="button"
+        aria-expanded="{% if ns == 'purchases' %}true{% else %}false{% endif %}"
+        aria-controls="purchaseMenu">
+
             <i class="bi bi-cart3"></i>
             <span>Purchases</span>
+            <i class="bi bi-chevron-down nav-arrow"></i>
         </a>
+
+        <div class="collapse {% if ns == 'purchases' %}show{% endif %}" id="purchaseMenu">
+
+            <a href="{% url 'purchases:purchase_order_list' %}"
+            class="nav-link sub-nav-link {% if name == 'purchase_order_list' or name == 'purchase_order_create' or name == 'purchase_order_edit' or name == 'purchase_order_detail' %}active{% endif %}">
+                <i class="bi bi-dot"></i>
+                <span>Purchase Orders</span>
+            </a>
+
+        </div>
 
         <a href="#" class="nav-link">
             <i class="bi bi-receipt"></i>
             <span>Sales</span>
         </a>
 
-        <a href="#" class="nav-link">
+        <a href="{% url 'parties:supplier_list' %}"
+        class="nav-link {% if ns == 'parties' %}active{% endif %}">
             <i class="bi bi-people"></i>
-            <span>Parties</span>
+            <span>Suppliers</span>
         </a>
 
         <span class="nav-section-title">FINANCE</span>

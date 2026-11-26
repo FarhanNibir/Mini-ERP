@@ -1,0 +1,377 @@
+
+{% extends "layouts/base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+
+<div class="page-header mb-4">
+    <h2>{{ page_title }}</h2>
+    <p class="text-muted mb-0">Enter purchase order details and products.</p>
+</div>
+
+<form method="POST" id="purchaseOrderForm">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent">
+            <h5 class="mb-0">Order Information</h5>
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3">
+                {% for field in form %}
+                <div class="col-md-6">
+                    <label class="form-label">
+                        {{ field.label }}
+                        {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+                    </label>
+                    {{ field }}
+                    {% for error in field.errors %}
+                    <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Order Items</h5>
+            <button type="button" id="addItem" class="btn btn-sm btn-primary">
+                <i class="bi bi-plus-lg me-1"></i> Add Product
+            </button>
+        </div>
+
+        <div class="card-body">
+            {{ formset.management_form }}
+
+            {% if formset.non_form_errors %}
+            <div class="alert alert-danger">{{ formset.non_form_errors }}</div>
+            {% endif %}
+
+            <div class="table-responsive">
+                <table class="table align-middle" id="itemsTable">
+                    <thead>
+                        <tr>
+                            <th style="min-width:220px">Product</th>
+                            <th style="min-width:110px">Quantity</th>
+                            <th style="min-width:130px">Unit Cost</th>
+                            <th style="min-width:120px">Discount %</th>
+                            <th style="min-width:140px" class="text-end">Line Total</th>
+                            <th>Remove</th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemsBody">
+                        {% for item_form in formset %}
+                        <tr class="item-row">
+                            {{ item_form.id }}
+                            <td>
+                                {{ item_form.product }}
+                                {% for error in item_form.product.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                                {% endfor %}
+                            </td>
+                            <td>
+                                {{ item_form.quantity }}
+                                {% for error in item_form.quantity.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                                {% endfor %}
+                            </td>
+                            <td>
+                                {{ item_form.unit_cost }}
+                                {% for error in item_form.unit_cost.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                                {% endfor %}
+                            </td>
+                            <td>
+                                {{ item_form.discount_percent }}
+                                {% for error in item_form.discount_percent.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                                {% endfor %}
+                            </td>
+                            <td class="text-end fw-semibold line-total">0.00</td>
+                            <td>
+                                {% if item_form.DELETE %}
+                                <div class="d-none">{{ item_form.DELETE }}</div>
+                                <button type="button" class="btn btn-sm btn-outline-danger remove-item">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <template id="emptyFormTemplate">
+                <tr class="item-row">
+                    {{ formset.empty_form.id }}
+                    <td>{{ formset.empty_form.product }}</td>
+                    <td>{{ formset.empty_form.quantity }}</td>
+                    <td>{{ formset.empty_form.unit_cost }}</td>
+                    <td>{{ formset.empty_form.discount_percent }}</td>
+                    <td class="text-end fw-semibold line-total">0.00</td>
+                    <td>
+                        <div class="d-none">{{ formset.empty_form.DELETE }}</div>
+                        <button type="button" class="btn btn-sm btn-outline-danger remove-item">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            </template>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent">
+            <h5 class="mb-0">Order Summary</h5>
+        </div>
+        <div class="card-body">
+            <div class="row justify-content-end">
+                <div class="col-md-4">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Subtotal</span>
+                        <strong id="subtotal">0.00</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Discount</span>
+                        <strong id="discount">0.00</strong>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between fs-5">
+                        <strong>Grand Total</strong>
+                        <strong id="grandTotal">0.00</strong>
+                    </div>
+                    <small class="text-muted">Currency follows the selected company.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2 mb-4">
+        <a href="{% url 'purchases:purchase_order_list' %}"
+           class="btn btn-light border">Cancel</a>
+
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-check-lg me-1"></i> {{ submit_label }}
+        </button>
+    </div>
+</form>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const companyField = document.getElementById("id_company");
+    const addButton = document.getElementById("addItem");
+    const itemsBody = document.getElementById("itemsBody");
+    const totalForms = document.getElementById("id_items-TOTAL_FORMS");
+    const template = document.getElementById("emptyFormTemplate");
+
+    const productOptionsUrl = "{% url 'purchases:purchase_order_product_options' %}";
+
+    // Calculate order totals
+    function calculateTotals() {
+
+        let subtotal = 0;
+        let discount = 0;
+
+        document.querySelectorAll(".item-row").forEach(row => {
+
+            const deleteInput = row.querySelector('input[name$="-DELETE"]');
+
+            if (deleteInput && deleteInput.checked) {
+                row.querySelector(".line-total").textContent = "0.00";
+                return;
+            }
+
+            const quantity = parseFloat(
+                row.querySelector(".quantity-input")?.value
+            ) || 0;
+
+            const cost = parseFloat(
+                row.querySelector(".cost-input")?.value
+            ) || 0;
+
+            const discountPercent = parseFloat(
+                row.querySelector(".discount-input")?.value
+            ) || 0;
+
+            const gross = quantity * cost;
+            const lineDiscount = gross * discountPercent / 100;
+            const lineTotal = gross - lineDiscount;
+
+            subtotal += gross;
+            discount += lineDiscount;
+
+            row.querySelector(".line-total").textContent =
+                lineTotal.toFixed(2);
+        });
+
+        document.getElementById("subtotal").textContent =
+            subtotal.toFixed(2);
+
+        document.getElementById("discount").textContent =
+            discount.toFixed(2);
+
+        document.getElementById("grandTotal").textContent =
+            (subtotal - discount).toFixed(2);
+    }
+
+
+    // Load products for selected company
+    async function loadProducts(select, companyId) {
+
+        const currentValue = select.value;
+
+        select.innerHTML = '<option value="">Loading products...</option>';
+        select.disabled = true;
+
+        if (!companyId) {
+            select.innerHTML = '<option value="">Select company first</option>';
+            select.disabled = false;
+            return;
+        }
+
+        try {
+
+            const response = await fetch(
+                productOptionsUrl + "?company=" + encodeURIComponent(companyId)
+            );
+
+            if (!response.ok) {
+                throw new Error("Failed to load products.");
+            }
+
+            const data = await response.json();
+
+            select.innerHTML = '<option value="">Select Product</option>';
+
+            data.products.forEach(product => {
+
+                const option = new Option(
+                    product.sku + " - " + product.name,
+                    product.id
+                );
+
+                select.add(option);
+            });
+
+            // Restore previous selection if still available.
+            if (
+                currentValue &&
+                select.querySelector(`option[value="${currentValue}"]`)
+            ) {
+                select.value = currentValue;
+            }
+
+            if (data.products.length === 0) {
+                select.innerHTML = '<option value="">No products found</option>';
+            }
+
+        } catch (error) {
+
+            console.error("Product loading error:", error);
+
+            select.innerHTML = '<option value="">Unable to load products</option>';
+
+        } finally {
+            select.disabled = false;
+        }
+    }
+
+
+    // Load products into all existing rows
+    async function updateAllProductDropdowns() {
+
+        const companyId = companyField.value;
+
+        const productSelects = itemsBody.querySelectorAll(".product-select");
+
+        for (const select of productSelects) {
+            await loadProducts(select, companyId);
+        }
+    }
+
+
+    // Add product row
+    addButton.addEventListener("click", function () {
+
+        const index = parseInt(totalForms.value, 10);
+
+        const html = template.innerHTML.replace(/__prefix__/g, index);
+
+        itemsBody.insertAdjacentHTML("beforeend", html);
+
+        totalForms.value = index + 1;
+
+        const newRow = itemsBody.lastElementChild;
+        const newProductSelect = newRow.querySelector(".product-select");
+
+        loadProducts(newProductSelect, companyField.value);
+
+        calculateTotals();
+    });
+
+
+    // Calculate totals when quantity, cost or discount changes
+    itemsBody.addEventListener("input", function (event) {
+
+        if (
+            event.target.matches(
+                ".quantity-input, .cost-input, .discount-input"
+            )
+        ) {
+            calculateTotals();
+        }
+    });
+
+
+    // Remove product row
+    itemsBody.addEventListener("click", function (event) {
+
+        const button = event.target.closest(".remove-item");
+
+        if (!button) return;
+
+        const row = button.closest(".item-row");
+
+        const deleteInput = row.querySelector('input[name$="-DELETE"]');
+
+        if (deleteInput) {
+            deleteInput.checked = true;
+            row.classList.add("d-none");
+        } else {
+            row.remove();
+        }
+
+        calculateTotals();
+    });
+
+
+    // Reload product options when company changes
+    companyField.addEventListener("change", function () {
+        updateAllProductDropdowns();
+    });
+
+
+    // Initial calculation
+    calculateTotals();
+
+    // Initial product loading
+    updateAllProductDropdowns();
+
+});
+</script>
+{% endblock %}
+

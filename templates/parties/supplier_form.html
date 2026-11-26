@@ -1,0 +1,142 @@
+
+{% extends "layouts/base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+
+<div class="page-header mb-4">
+    <h2>{{ page_title }}</h2>
+    <p class="text-muted mb-0">Enter supplier information below.</p>
+</div>
+
+<form method="POST">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger">
+            {{ form.non_field_errors }}
+        </div>
+    {% endif %}
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent">
+            <h5 class="mb-0">Basic Information</h5>
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3">
+
+                {% for field in form %}
+                    {% if field.name == "company" or field.name == "code" or field.name == "name" or field.name == "contact_person" or field.name == "email" or field.name == "phone" or field.name == "alternate_phone" or field.name == "tax_number" %}
+
+                        <div class="col-md-6">
+                            <label class="form-label" for="{{ field.id_for_label }}">
+                                {{ field.label }}
+                                {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+                            </label>
+
+                            {{ field }}
+
+                            {% if field.help_text %}
+                                <small class="text-muted">{{ field.help_text }}</small>
+                            {% endif %}
+
+                            {% for error in field.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                    {% endif %}
+                {% endfor %}
+
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent">
+            <h5 class="mb-0">Address Information</h5>
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label class="form-label">{{ form.address.label }}</label>
+                    {{ form.address }}
+                    {% for error in form.address.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">{{ form.city.label }}</label>
+                    {{ form.city }}
+                    {% for error in form.city.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+
+                    <div class="mt-3">
+                        <label class="form-label">{{ form.country.label }}</label>
+                        {{ form.country }}
+                        {% for error in form.country.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent">
+            <h5 class="mb-0">Financial Information</h5>
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">{{ form.opening_balance.label }}</label>
+                    {{ form.opening_balance }}
+                    {% if form.opening_balance.help_text %}
+                        <small class="text-muted">{{ form.opening_balance.help_text }}</small>
+                    {% endif %}
+                    {% for error in form.opening_balance.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-6 d-flex align-items-center pt-3">
+                    <div class="form-check">
+                        {{ form.is_active }}
+                        <label class="form-check-label" for="{{ form.is_active.id_for_label }}">
+                            Active Supplier
+                        </label>
+                    </div>
+                    {% for error in form.is_active.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label">{{ form.notes.label }}</label>
+                    {{ form.notes }}
+                    {% for error in form.notes.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2 mb-4">
+        <a href="{% url 'parties:supplier_list' %}"
+           class="btn btn-light border">Cancel</a>
+
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-check-lg me-1"></i> {{ submit_label }}
+        </button>
+    </div>
+</form>
+
+{% endblock %}
