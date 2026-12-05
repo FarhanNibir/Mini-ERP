@@ -1,0 +1,231 @@
+
+{% extends "layouts/base.html" %}
+
+{% block title %}Sales Order Details{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h4 class="mb-1">Sales Order Details</h4>
+            <p class="text-muted mb-0">{{ sales_order.order_no }}</p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            {% if sales_order.status == "DRAFT" %}
+                <a href="{% url 'sales:sales_order_edit' sales_order.pk %}" class="btn btn-primary">
+                    <i class="bi bi-pencil me-1"></i>Edit
+                </a>
+
+                <form method="post" action="{% url 'sales:sales_order_confirm' sales_order.pk %}"
+                      onsubmit="return confirm('Confirm this Sales Order?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-check-circle me-1"></i>Confirm Order
+                    </button>
+                </form>
+
+                <form method="post" action="{% url 'sales:sales_order_delete' sales_order.pk %}"
+                      onsubmit="return confirm('Delete this Sales Order?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger">
+                        <i class="bi bi-trash me-1"></i>Delete
+                    </button>
+                </form>
+            {% endif %}
+
+            <a href="{% url 'sales:sales_order_list' %}" class="btn btn-light border">
+                <i class="bi bi-arrow-left me-1"></i>Back
+            </a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <div class="col-md-6">
+                    <div class="text-muted small">Order Number</div>
+                    <h5 class="mb-0">{{ sales_order.order_no }}</h5>
+                </div>
+
+                <div class="col-md-6 text-md-end">
+                    <div class="text-muted small mb-1">Order Status</div>
+
+                    {% if sales_order.status == "DRAFT" %}
+                        <span class="badge bg-secondary-subtle text-secondary fs-6">Draft</span>
+                    {% elif sales_order.status == "CONFIRMED" %}
+                        <span class="badge bg-primary-subtle text-primary fs-6">Confirmed</span>
+                    {% elif sales_order.status == "PARTIAL" %}
+                        <span class="badge bg-warning-subtle text-warning fs-6">Partially Invoiced</span>
+                    {% elif sales_order.status == "INVOICED" %}
+                        <span class="badge bg-success-subtle text-success fs-6">Invoiced</span>
+                    {% elif sales_order.status == "CANCELLED" %}
+                        <span class="badge bg-danger-subtle text-danger fs-6">Cancelled</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-transparent py-3">
+                    <h6 class="mb-0">Customer Information</h6>
+                </div>
+
+                <div class="card-body">
+                    <h5>{{ sales_order.customer.name }}</h5>
+                    <p class="text-muted mb-2">{{ sales_order.customer.code }}</p>
+
+                    <table class="table table-borderless mb-0">
+                        <tr>
+                            <th class="text-muted ps-0">Contact Person</th>
+                            <td class="text-end">{{ sales_order.customer.contact_person|default:"—" }}</td>
+                        </tr>
+                        <tr>
+                            <th class="text-muted ps-0">Phone</th>
+                            <td class="text-end">{{ sales_order.customer.phone|default:"—" }}</td>
+                        </tr>
+                        <tr>
+                            <th class="text-muted ps-0">Email</th>
+                            <td class="text-end">{{ sales_order.customer.email|default:"—" }}</td>
+                        </tr>
+                        <tr>
+                            <th class="text-muted ps-0">Address</th>
+                            <td class="text-end">{{ sales_order.customer.address|default:"—" }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-transparent py-3">
+                    <h6 class="mb-0">Order Information</h6>
+                </div>
+
+                <div class="card-body">
+                    <table class="table table-borderless mb-0">
+                        <tr>
+                            <th class="text-muted ps-0">Company</th>
+                            <td class="text-end">{{ sales_order.company.name }}</td>
+                        </tr>
+                        <tr>
+                            <th class="text-muted ps-0">Warehouse</th>
+                            <td class="text-end">{{ sales_order.warehouse.name }}</td>
+                        </tr>
+                        <tr>
+                            <th class="text-muted ps-0">Order Date</th>
+                            <td class="text-end">{{ sales_order.order_date|date:"d M Y" }}</td>
+                        </tr>
+                        <tr>
+                            <th class="text-muted ps-0">Expected Delivery</th>
+                            <td class="text-end">{{ sales_order.expected_delivery_date|date:"d M Y"|default:"—" }}</td>
+                        </tr>
+                        <tr>
+                            <th class="text-muted ps-0">Reference</th>
+                            <td class="text-end">{{ sales_order.reference_no|default:"—" }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent py-3">
+            <h6 class="mb-0">Order Items</h6>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3">#</th>
+                            <th>Product</th>
+                            <th class="text-end">Quantity</th>
+                            <th class="text-end">Unit Price</th>
+                            <th class="text-end">Discount (%)</th>
+                            <th class="text-end pe-3">Line Total</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for item in sales_order.items.all %}
+                            <tr>
+                                <td class="ps-3">{{ forloop.counter }}</td>
+                                <td>
+                                    <div class="fw-semibold">{{ item.product.name }}</div>
+                                    <small class="text-muted">{{ item.product.code }}</small>
+                                </td>
+                                <td class="text-end">{{ item.quantity|floatformat:3 }}</td>
+                                <td class="text-end">{{ item.unit_price|floatformat:2 }}</td>
+                                <td class="text-end">{{ item.discount_percent|floatformat:2 }}%</td>
+                                <td class="text-end pe-3 fw-semibold">
+                                    {{ item.line_total|floatformat:2 }}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6" class="text-center py-4 text-muted">
+                                    No products added.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card-body">
+            <div class="row justify-content-end">
+                <div class="col-md-5 col-lg-4">
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Subtotal</span>
+                        <strong>{{ sales_order.subtotal|floatformat:2 }}</strong>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Discount</span>
+                        <strong>{{ sales_order.discount_amount|floatformat:2 }}</strong>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Tax</span>
+                        <strong>{{ sales_order.tax_amount|floatformat:2 }}</strong>
+                    </div>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between">
+                        <span class="fw-bold">Total Amount</span>
+                        <h5 class="text-primary mb-0">
+                            {{ sales_order.total_amount|floatformat:2 }}
+                        </h5>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if sales_order.notes %}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-transparent py-3">
+                <h6 class="mb-0">Notes</h6>
+            </div>
+            <div class="card-body">
+                {{ sales_order.notes|linebreaksbr }}
+            </div>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,603 @@
+
+{% extends "layouts/base.html" %}
+
+{% block title %}
+    {% if object %}Edit Sales Order{% else %}Create Sales Order{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="mb-1">
+                {% if object %}Edit Sales Order{% else %}Create Sales Order{% endif %}
+            </h4>
+            <p class="text-muted mb-0">
+                Manage customer orders and product pricing.
+            </p>
+        </div>
+
+        <a href="{% url 'sales:sales_order_list' %}"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Sales Orders
+        </a>
+    </div>
+
+    <form method="POST" id="salesOrderForm">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        {% if formset.non_form_errors %}
+            <div class="alert alert-danger">
+                {{ formset.non_form_errors }}
+            </div>
+        {% endif %}
+
+        <!-- Order Information -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Order Information</h5>
+            </div>
+
+            <div class="card-body">
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+                        <label for="{{ form.company.id_for_label }}" class="form-label">
+                            Company <span class="text-danger">*</span>
+                        </label>
+                        {{ form.company }}
+                        {% for error in form.company.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="{{ form.customer.id_for_label }}" class="form-label">
+                            Customer <span class="text-danger">*</span>
+                        </label>
+                        {{ form.customer }}
+                        {% for error in form.customer.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="{{ form.warehouse.id_for_label }}" class="form-label">
+                            Warehouse <span class="text-danger">*</span>
+                        </label>
+                        {{ form.warehouse }}
+                        {% for error in form.warehouse.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="{{ form.order_no.id_for_label }}" class="form-label">
+                            Order Number
+                        </label>
+                        {{ form.order_no }}
+                        {% for error in form.order_no.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                        <small class="text-muted">
+                            Automatically generated when saving.
+                        </small>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="{{ form.order_date.id_for_label }}" class="form-label">
+                            Order Date <span class="text-danger">*</span>
+                        </label>
+                        {{ form.order_date }}
+                        {% for error in form.order_date.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="{{ form.expected_delivery_date.id_for_label }}" class="form-label">
+                            Expected Delivery Date
+                        </label>
+                        {{ form.expected_delivery_date }}
+                        {% for error in form.expected_delivery_date.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="{{ form.reference_no.id_for_label }}" class="form-label">
+                            Reference Number
+                        </label>
+                        {{ form.reference_no }}
+                        {% for error in form.reference_no.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="{{ form.notes.id_for_label }}" class="form-label">
+                            Notes
+                        </label>
+                        {{ form.notes }}
+                        {% for error in form.notes.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Items -->
+        <div class="card mb-4">
+
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Order Items</h5>
+
+                <button type="button" class="btn btn-sm btn-primary" id="addItemBtn">
+                    <i class="bi bi-plus-circle"></i> Add Product
+                </button>
+            </div>
+
+            <div class="card-body">
+
+                {{ formset.management_form }}
+
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle" id="itemsTable">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th style="min-width:220px;">Product</th>
+                                <th style="min-width:110px;">Quantity</th>
+                                <th style="min-width:150px;">Unit Price</th>
+                                <th style="min-width:130px;">Discount (%)</th>
+                                <th style="min-width:140px;">Line Total</th>
+                                <th style="width:70px;">Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="itemsTableBody">
+
+                            {% for item_form in formset %}
+                                <tr class="item-row">
+
+                                    {% for hidden in item_form.hidden_fields %}
+                                        {{ hidden }}
+                                    {% endfor %}
+
+                                    <td>
+                                        {{ item_form.product }}
+                                        {% for error in item_form.product.errors %}
+                                            <div class="text-danger small">{{ error }}</div>
+                                        {% endfor %}
+                                    </td>
+
+                                    <td>
+                                        {{ item_form.quantity }}
+                                        {% for error in item_form.quantity.errors %}
+                                            <div class="text-danger small">{{ error }}</div>
+                                        {% endfor %}
+                                    </td>
+
+                                    <td>
+                                        {{ item_form.unit_price }}
+                                        {% for error in item_form.unit_price.errors %}
+                                            <div class="text-danger small">{{ error }}</div>
+                                        {% endfor %}
+                                    </td>
+
+                                    <td>
+                                        {{ item_form.discount_percent }}
+                                        {% for error in item_form.discount_percent.errors %}
+                                            <div class="text-danger small">{{ error }}</div>
+                                        {% endfor %}
+                                    </td>
+
+                                    <td>
+                                        <strong class="line-total">0.00</strong>
+                                    </td>
+
+                                    <td>
+                                        {% if item_form.DELETE %}
+                                            <span class="d-none">
+                                                {{ item_form.DELETE }}
+                                            </span>
+                                        {% endif %}
+
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger remove-item-btn"
+                                                title="Remove product">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </td>
+
+                                    {% if item_form.non_field_errors %}
+                                        <td colspan="6">
+                                            <div class="text-danger small">
+                                                {{ item_form.non_field_errors }}
+                                            </div>
+                                        </td>
+                                    {% endif %}
+
+                                </tr>
+                            {% endfor %}
+
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Empty Form Template -->
+                <template id="emptyFormTemplate">
+                    <tr class="item-row">
+
+                        {% for hidden in formset.empty_form.hidden_fields %}
+                            {{ hidden }}
+                        {% endfor %}
+
+                        <td>
+                            {{ formset.empty_form.product }}
+                        </td>
+
+                        <td>
+                            {{ formset.empty_form.quantity }}
+                        </td>
+
+                        <td>
+                            {{ formset.empty_form.unit_price }}
+                        </td>
+
+                        <td>
+                            {{ formset.empty_form.discount_percent }}
+                        </td>
+
+                        <td>
+                            <strong class="line-total">0.00</strong>
+                        </td>
+
+                        <td>
+                            <span class="d-none">
+                                {{ formset.empty_form.DELETE }}
+                            </span>
+
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-danger remove-item-btn">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+
+                    </tr>
+                </template>
+
+            </div>
+        </div>
+
+        <!-- Order Summary -->
+        <div class="row justify-content-end mb-4">
+            <div class="col-md-5 col-lg-4">
+
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Order Summary</h5>
+                    </div>
+
+                    <div class="card-body">
+
+                        <div class="d-flex justify-content-between mb-3">
+                            <span>Subtotal</span>
+                            <strong id="subtotal">0.00</strong>
+                        </div>
+
+                        <div class="d-flex justify-content-between mb-3">
+                            <span>Discount</span>
+                            <strong id="discountTotal">0.00</strong>
+                        </div>
+
+                        <hr>
+
+                        <div class="d-flex justify-content-between">
+                            <h5>Grand Total</h5>
+                            <h5 id="grandTotal">0.00</h5>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="d-flex justify-content-end gap-2 mb-4">
+
+            <a href="{% url 'sales:sales_order_list' %}"
+               class="btn btn-light border">
+                Cancel
+            </a>
+
+            <button type="submit" class="btn btn-success">
+                <i class="bi bi-save"></i>
+                {% if object %}Update Sales Order{% else %}Save Sales Order{% endif %}
+            </button>
+
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const tableBody = document.getElementById("itemsTableBody");
+    const addItemBtn = document.getElementById("addItemBtn");
+    const emptyFormTemplate = document.getElementById("emptyFormTemplate");
+    const totalFormsInput = document.getElementById("id_items-TOTAL_FORMS");
+    const companySelect = document.getElementById("id_company");
+
+    // Django generates this URL with 0 as a placeholder.
+    const productPriceUrlTemplate =
+        "{% url 'sales:product_selling_price' 0 %}";
+
+    // Build the actual URL using the selected product ID.
+    function getProductPriceUrl(productId) {
+        return productPriceUrlTemplate.replace(
+            /\/products\/0\/selling-price\/$/,
+            `/products/${productId}/selling-price/`
+        );
+    }
+
+    // Convert values to numbers.
+    function getNumber(value) {
+        const number = parseFloat(value);
+        return Number.isFinite(number) ? number : 0;
+    }
+
+    // Format amounts.
+    function formatMoney(value) {
+        return getNumber(value).toLocaleString("en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    // Calculate all order totals.
+    function calculateTotals() {
+
+        let subtotal = 0;
+        let discountTotal = 0;
+
+        const rows = tableBody.querySelectorAll(".item-row");
+
+        rows.forEach(function (row) {
+
+            if (row.classList.contains("d-none")) {
+                return;
+            }
+
+            const quantityInput = row.querySelector(".quantity-input");
+            const priceInput = row.querySelector(".unit-price-input");
+            const discountInput = row.querySelector(".discount-input");
+
+            const deleteInput = row.querySelector(
+                'input[type="checkbox"][name$="-DELETE"]'
+            );
+
+            if (deleteInput && deleteInput.checked) {
+                return;
+            }
+
+            const quantity = getNumber(quantityInput?.value);
+            const unitPrice = getNumber(priceInput?.value);
+            const discountPercent = getNumber(discountInput?.value);
+
+            const grossAmount = quantity * unitPrice;
+            const discountAmount = grossAmount * discountPercent / 100;
+            const lineTotal = grossAmount - discountAmount;
+
+            subtotal += grossAmount;
+            discountTotal += discountAmount;
+
+            const lineTotalElement = row.querySelector(".line-total");
+
+            if (lineTotalElement) {
+                lineTotalElement.textContent = formatMoney(lineTotal);
+            }
+        });
+
+        const grandTotal = subtotal - discountTotal;
+
+        document.getElementById("subtotal").textContent =
+            formatMoney(subtotal);
+
+        document.getElementById("discountTotal").textContent =
+            formatMoney(discountTotal);
+
+        document.getElementById("grandTotal").textContent =
+            formatMoney(grandTotal);
+    }
+
+    // Add a new product row.
+    addItemBtn.addEventListener("click", function () {
+
+        const formIndex = parseInt(totalFormsInput.value, 10);
+
+        const html = emptyFormTemplate.innerHTML.replace(
+            /__prefix__/g,
+            formIndex
+        );
+
+        tableBody.insertAdjacentHTML("beforeend", html);
+
+        totalFormsInput.value = formIndex + 1;
+
+        calculateTotals();
+    });
+
+    // Remove a product row without changing formset indexes.
+    tableBody.addEventListener("click", function (event) {
+
+        const removeButton = event.target.closest(".remove-item-btn");
+
+        if (!removeButton) {
+            return;
+        }
+
+        const row = removeButton.closest(".item-row");
+
+        if (!row) {
+            return;
+        }
+
+        const deleteInput = row.querySelector(
+            'input[type="checkbox"][name$="-DELETE"]'
+        );
+
+        if (deleteInput) {
+            deleteInput.checked = true;
+        }
+
+        row.classList.add("d-none");
+
+        calculateTotals();
+    });
+
+    // Automatically fetch the Product Selling Price.
+    tableBody.addEventListener("change", async function (event) {
+
+        const productSelect = event.target.closest(".product-select");
+
+        if (!productSelect) {
+            return;
+        }
+
+        const row = productSelect.closest(".item-row");
+        const priceInput = row?.querySelector(".unit-price-input");
+
+        if (!priceInput) {
+            return;
+        }
+
+        if (!productSelect.value) {
+            priceInput.value = "";
+            calculateTotals();
+            return;
+        }
+
+        const companyId = companySelect?.value;
+
+        if (!companyId) {
+            alert("Please select a company first.");
+            productSelect.value = "";
+            calculateTotals();
+            return;
+        }
+
+        const productId = productSelect.value;
+        const url = getProductPriceUrl(productId);
+
+        // Check that the placeholder was replaced.
+        if (url === productPriceUrlTemplate || url.includes("/products/0/")) {
+            console.error("Invalid product price URL:", url);
+            alert("Unable to generate the product price URL.");
+            return;
+        }
+
+        productSelect.disabled = true;
+
+        try {
+
+            const response = await fetch(
+                `${url}?company_id=${encodeURIComponent(companyId)}`,
+                {
+                    headers: {
+                        "Accept": "application/json",
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+                }
+            );
+
+            const responseText = await response.text();
+
+            let data;
+
+            try {
+                data = JSON.parse(responseText);
+            } catch (error) {
+                console.error("Expected JSON but received:", responseText);
+                throw new Error(
+                    "The server returned HTML instead of JSON. Check the Django URL and server console."
+                );
+            }
+
+            if (!response.ok) {
+                throw new Error(
+                    data.error || "Unable to load product selling price."
+                );
+            }
+
+            if (data.selling_price === undefined) {
+                throw new Error("Selling price was not found in the response.");
+            }
+
+            // Auto-populate Selling Price.
+            // The user can still edit this field.
+            priceInput.value = data.selling_price;
+
+            calculateTotals();
+
+        } catch (error) {
+
+            console.error("Selling Price Error:", error);
+            alert(error.message);
+
+        } finally {
+
+            productSelect.disabled = false;
+
+        }
+    });
+
+    // Recalculate when quantity, price or discount changes.
+    tableBody.addEventListener("input", function (event) {
+
+        if (
+            event.target.matches(".quantity-input") ||
+            event.target.matches(".unit-price-input") ||
+            event.target.matches(".discount-input")
+        ) {
+            calculateTotals();
+        }
+    });
+
+    tableBody.addEventListener("change", function (event) {
+
+        if (
+            event.target.matches(".quantity-input") ||
+            event.target.matches(".unit-price-input") ||
+            event.target.matches(".discount-input")
+        ) {
+            calculateTotals();
+        }
+    });
+
+    // Calculate existing rows on page load.
+    calculateTotals();
+
+});
+</script>
+
+{% endblock %}

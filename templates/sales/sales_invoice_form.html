@@ -1,0 +1,833 @@
+
+{% extends "layouts/base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="mb-1">{{ title }}</h4>
+            <p class="text-muted mb-0">Create and manage customer invoices</p>
+        </div>
+
+        <a href="{% url 'sales:sales_invoice_list' %}"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>
+            Back to Invoices
+        </a>
+    </div>
+
+    <form method="POST" id="salesInvoiceForm">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        {% if formset.non_form_errors %}
+            <div class="alert alert-danger">
+                {{ formset.non_form_errors }}
+            </div>
+        {% endif %}
+
+        <!-- Invoice Information -->
+        <div class="card border-0 shadow-sm mb-4">
+
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0">
+                    <i class="bi bi-receipt me-2"></i>
+                    Invoice Information
+                </h6>
+            </div>
+
+            <div class="card-body">
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+                        <label class="form-label">Company *</label>
+                        {{ form.company }}
+                        {% for error in form.company.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Sales Order</label>
+                        {{ form.sales_order }}
+                        {% for error in form.sales_order.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                        <small class="text-muted">
+                            Select an order to automatically load its details.
+                        </small>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Customer *</label>
+                        {{ form.customer }}
+                        {% for error in form.customer.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Warehouse *</label>
+                        {{ form.warehouse }}
+                        {% for error in form.warehouse.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Invoice Number</label>
+                        {{ form.invoice_no }}
+                        {% for error in form.invoice_no.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                        <small class="text-muted">
+                            Automatically generated
+                        </small>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Reference Number</label>
+                        {{ form.reference_no }}
+                        {% for error in form.reference_no.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Invoice Date *</label>
+                        {{ form.invoice_date }}
+                        {% for error in form.invoice_date.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Due Date</label>
+                        {{ form.due_date }}
+                        {% for error in form.due_date.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="col-md-12">
+                        <label class="form-label">Notes</label>
+                        {{ form.notes }}
+                        {% for error in form.notes.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Invoice Items -->
+        <div class="card border-0 shadow-sm mb-4">
+
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+
+                <h6 class="mb-0">
+                    <i class="bi bi-box-seam me-2"></i>
+                    Invoice Items
+                </h6>
+
+                <button type="button"
+                        class="btn btn-sm btn-outline-primary"
+                        id="addItemBtn">
+                    <i class="bi bi-plus-lg me-1"></i>
+                    Add Item
+                </button>
+
+            </div>
+
+            <div class="card-body">
+
+                {{ formset.management_form }}
+
+                <div class="table-responsive">
+
+                    <table class="table table-bordered align-middle"
+                           id="invoiceItemsTable">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th style="min-width:220px;">Product</th>
+                                <th style="min-width:110px;">Quantity</th>
+                                <th style="min-width:130px;">Unit Price</th>
+                                <th style="min-width:120px;">Discount %</th>
+                                <th style="min-width:130px;" class="text-end">
+                                    Total
+                                </th>
+                                <th style="width:60px;">Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="invoiceItemsBody">
+
+                            {% for item_form in formset %}
+
+                            <tr class="invoice-item-row">
+
+                                {{ item_form.id }}
+                                {{ item_form.sales_order_item }}
+
+                                <td>
+                                    {{ item_form.product }}
+
+                                    {% for error in item_form.product.errors %}
+                                        <div class="text-danger small">
+                                            {{ error }}
+                                        </div>
+                                    {% endfor %}
+                                </td>
+
+                                <td>
+                                    {{ item_form.quantity }}
+
+                                    {% for error in item_form.quantity.errors %}
+                                        <div class="text-danger small">
+                                            {{ error }}
+                                        </div>
+                                    {% endfor %}
+                                </td>
+
+                                <td>
+                                    {{ item_form.unit_price }}
+
+                                    {% for error in item_form.unit_price.errors %}
+                                        <div class="text-danger small">
+                                            {{ error }}
+                                        </div>
+                                    {% endfor %}
+                                </td>
+
+                                <td>
+                                    {{ item_form.discount_percent }}
+
+                                    {% for error in item_form.discount_percent.errors %}
+                                        <div class="text-danger small">
+                                            {{ error }}
+                                        </div>
+                                    {% endfor %}
+                                </td>
+
+                                <td class="text-end fw-semibold line-total">
+                                    0.00
+                                </td>
+
+                                <td class="text-center">
+
+                                    {{ item_form.DELETE }}
+
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger remove-item"
+                                            title="Remove item">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+
+                                </td>
+
+                                {% if item_form.non_field_errors %}
+                                    <td colspan="6">
+                                        <div class="text-danger small">
+                                            {{ item_form.non_field_errors }}
+                                        </div>
+                                    </td>
+                                {% endif %}
+
+                            </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <!-- Empty Form Template -->
+                <template id="emptyFormTemplate">
+
+                    <tr class="invoice-item-row">
+
+                        {{ formset.empty_form.id }}
+                        {{ formset.empty_form.sales_order_item }}
+
+                        <td>
+                            {{ formset.empty_form.product }}
+                        </td>
+
+                        <td>
+                            {{ formset.empty_form.quantity }}
+                        </td>
+
+                        <td>
+                            {{ formset.empty_form.unit_price }}
+                        </td>
+
+                        <td>
+                            {{ formset.empty_form.discount_percent }}
+                        </td>
+
+                        <td class="text-end fw-semibold line-total">
+                            0.00
+                        </td>
+
+                        <td class="text-center">
+
+                            {{ formset.empty_form.DELETE }}
+
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-danger remove-item">
+                                <i class="bi bi-trash"></i>
+                            </button>
+
+                        </td>
+
+                    </tr>
+
+                </template>
+
+            </div>
+        </div>
+
+        <!-- Invoice Totals -->
+        <div class="row justify-content-end mb-4">
+
+            <div class="col-md-5 col-lg-4">
+
+                <div class="card border-0 shadow-sm">
+
+                    <div class="card-body">
+
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="text-muted">Subtotal</span>
+                            <strong id="subtotalAmount">0.00</strong>
+                        </div>
+
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="text-muted">Discount</span>
+                            <strong id="discountAmount">0.00</strong>
+                        </div>
+
+                        <hr>
+
+                        <div class="d-flex justify-content-between">
+                            <span class="fw-bold">Grand Total</span>
+
+                            <h5 class="fw-bold text-primary mb-0"
+                                id="grandTotal">
+                                0.00
+                            </h5>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Form Actions -->
+        <div class="d-flex justify-content-end gap-2 mb-4">
+
+            <a href="{% url 'sales:sales_invoice_list' %}"
+               class="btn btn-light border">
+                Cancel
+            </a>
+
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-save me-1"></i>
+                Save Invoice
+            </button>
+
+        </div>
+
+    </form>
+
+</div>
+{% endblock %}
+
+
+{% block extra_js %}
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const tableBody = document.getElementById("invoiceItemsBody");
+    const addItemBtn = document.getElementById("addItemBtn");
+    const emptyTemplate = document.getElementById("emptyFormTemplate");
+
+    const totalForms = document.getElementById("id_items-TOTAL_FORMS");
+
+    const companySelect = document.getElementById("id_company");
+    const orderSelect = document.getElementById("id_sales_order");
+    const customerSelect = document.getElementById("id_customer");
+    const warehouseSelect = document.getElementById("id_warehouse");
+
+    const referenceInput = document.getElementById("id_reference_no");
+    const notesInput = document.getElementById("id_notes");
+
+    const productPriceUrlTemplate =
+        "{% url 'sales:product_selling_price' 0 %}";
+
+    const orderDataUrlTemplate =
+        "{% url 'sales:sales_order_invoice_data' 0 %}";
+
+
+    // -----------------------------------------
+    // URL Helpers
+    // -----------------------------------------
+
+    function getProductPriceUrl(productId) {
+
+        return productPriceUrlTemplate.replace(
+            "/products/0/selling-price/",
+            `/products/${productId}/selling-price/`
+        );
+
+    }
+
+
+    function getOrderDataUrl(orderId) {
+
+        return orderDataUrlTemplate.replace(
+            "/orders/0/invoice-data/",
+            `/orders/${orderId}/invoice-data/`
+        );
+
+    }
+
+
+    // -----------------------------------------
+    // Lock Select Fields
+    // -----------------------------------------
+
+    function lockSelect(select, locked) {
+
+        if (!select) return;
+
+        select.style.pointerEvents = locked ? "none" : "";
+        select.style.backgroundColor = locked ? "#e9ecef" : "";
+
+        select.setAttribute(
+            "aria-readonly",
+            locked ? "true" : "false"
+        );
+
+    }
+
+
+    // -----------------------------------------
+    // Calculate Invoice Totals
+    // -----------------------------------------
+
+    function calculateTotals() {
+
+        let subtotal = 0;
+        let discountTotal = 0;
+
+        document.querySelectorAll(".invoice-item-row").forEach(row => {
+
+            if (row.classList.contains("d-none")) {
+                return;
+            }
+
+            const quantityInput = row.querySelector(".quantity-input");
+            const priceInput = row.querySelector(".unit-price-input");
+            const discountInput = row.querySelector(".discount-input");
+
+            if (!quantityInput || !priceInput || !discountInput) {
+                return;
+            }
+
+            const quantity = parseFloat(quantityInput.value) || 0;
+            const price = parseFloat(priceInput.value) || 0;
+            const discountPercent = parseFloat(discountInput.value) || 0;
+
+            const gross = quantity * price;
+            const discount = gross * discountPercent / 100;
+
+            const lineTotal = gross - discount;
+
+            subtotal += gross;
+            discountTotal += discount;
+
+            const totalCell = row.querySelector(".line-total");
+
+            if (totalCell) {
+                totalCell.textContent = lineTotal.toFixed(2);
+            }
+
+        });
+
+        document.getElementById("subtotalAmount").textContent =
+            subtotal.toFixed(2);
+
+        document.getElementById("discountAmount").textContent =
+            discountTotal.toFixed(2);
+
+        document.getElementById("grandTotal").textContent =
+            (subtotal - discountTotal).toFixed(2);
+
+    }
+
+
+    // -----------------------------------------
+    // Load Product Selling Price
+    // -----------------------------------------
+
+    async function loadProductPrice(productSelect) {
+
+        const productId = productSelect.value;
+
+        const row = productSelect.closest(".invoice-item-row");
+
+        const priceInput = row.querySelector(".unit-price-input");
+
+        const companyId = companySelect.value;
+
+        if (!productId || !companyId) {
+            return;
+        }
+
+        try {
+
+            const url = getProductPriceUrl(productId) +
+                "?company_id=" + encodeURIComponent(companyId);
+
+            const response = await fetch(url);
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.error || "Unable to load product price."
+                );
+            }
+
+            priceInput.value = data.selling_price;
+
+            calculateTotals();
+
+        } catch (error) {
+
+            console.error(error);
+
+        }
+
+    }
+
+
+    // -----------------------------------------
+    // Add Invoice Item Row
+    // -----------------------------------------
+
+    function addItemRow(item = null) {
+
+        const formIndex = parseInt(totalForms.value, 10);
+
+        const html = emptyTemplate.innerHTML.replace(
+            /__prefix__/g,
+            formIndex
+        );
+
+        tableBody.insertAdjacentHTML("beforeend", html);
+
+        totalForms.value = formIndex + 1;
+
+        const row = tableBody.lastElementChild;
+
+        if (item) {
+
+            const orderItemInput = row.querySelector(
+                `[name="items-${formIndex}-sales_order_item"]`
+            );
+
+            const productSelect = row.querySelector(".product-select");
+            const quantityInput = row.querySelector(".quantity-input");
+            const priceInput = row.querySelector(".unit-price-input");
+            const discountInput = row.querySelector(".discount-input");
+
+            if (orderItemInput) {
+                orderItemInput.value = item.sales_order_item_id;
+            }
+
+            if (productSelect) {
+                productSelect.value = item.product_id;
+            }
+
+            if (quantityInput) {
+                quantityInput.value = item.quantity;
+            }
+
+            if (priceInput) {
+                priceInput.value = item.unit_price;
+            }
+
+            if (discountInput) {
+                discountInput.value = item.discount_percent;
+            }
+
+        }
+
+        calculateTotals();
+
+    }
+
+
+    // -----------------------------------------
+    // Clear Existing Item Rows
+    // -----------------------------------------
+
+    function clearItemRows() {
+
+        tableBody.innerHTML = "";
+
+        totalForms.value = 0;
+
+        calculateTotals();
+
+    }
+
+
+    // -----------------------------------------
+    // Populate Select Fields
+    // -----------------------------------------
+
+    function populateSelect(select, value) {
+
+        if (select) {
+            select.value = value || "";
+        }
+
+    }
+
+
+    // -----------------------------------------
+    // Load Sales Order Information
+    // -----------------------------------------
+
+    async function loadSalesOrder(orderId) {
+
+        if (!orderId) {
+            return;
+        }
+
+        try {
+
+            orderSelect.disabled = true;
+
+            const response = await fetch(
+                getOrderDataUrl(orderId)
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.error || "Unable to load Sales Order."
+                );
+
+            }
+
+            // Company
+            populateSelect(companySelect, data.company_id);
+
+            // Customer
+            populateSelect(customerSelect, data.customer_id);
+
+            // Warehouse
+            populateSelect(warehouseSelect, data.warehouse_id);
+
+            // Reference
+            if (referenceInput) {
+                referenceInput.value = data.reference_no || "";
+            }
+
+            // Notes
+            if (notesInput) {
+                notesInput.value = data.notes || "";
+            }
+
+            // Lock fields
+            lockSelect(companySelect, true);
+            lockSelect(customerSelect, true);
+            lockSelect(warehouseSelect, true);
+
+            // Clear previous rows
+            clearItemRows();
+
+            // Populate remaining order items
+            data.items.forEach(item => {
+                addItemRow(item);
+            });
+
+            if (data.items.length === 0) {
+
+                alert(
+                    "All items from this Sales Order have already been invoiced."
+                );
+
+            }
+
+            calculateTotals();
+
+        } catch (error) {
+
+            console.error(error);
+
+            alert(error.message);
+
+        } finally {
+
+            orderSelect.disabled = false;
+
+        }
+
+    }
+
+
+    // -----------------------------------------
+    // Add Manual Item
+    // -----------------------------------------
+
+    addItemBtn.addEventListener("click", function () {
+
+        addItemRow();
+
+    });
+
+
+    // -----------------------------------------
+    // Sales Order Change
+    // -----------------------------------------
+
+    orderSelect.addEventListener("change", function () {
+
+        const orderId = this.value;
+
+        if (orderId) {
+
+            loadSalesOrder(orderId);
+
+        } else {
+
+            lockSelect(companySelect, false);
+            lockSelect(customerSelect, false);
+            lockSelect(warehouseSelect, false);
+
+            populateSelect(companySelect, "");
+            populateSelect(customerSelect, "");
+            populateSelect(warehouseSelect, "");
+
+            if (referenceInput) {
+                referenceInput.value = "";
+            }
+
+            if (notesInput) {
+                notesInput.value = "";
+            }
+
+            clearItemRows();
+
+        }
+
+    });
+
+
+    // -----------------------------------------
+    // Remove Invoice Item
+    // -----------------------------------------
+
+    tableBody.addEventListener("click", function (event) {
+
+        const removeButton = event.target.closest(".remove-item");
+
+        if (!removeButton) {
+            return;
+        }
+
+        const row = removeButton.closest(".invoice-item-row");
+
+        const deleteInput = row.querySelector(
+            'input[name$="-DELETE"]'
+        );
+
+        if (deleteInput) {
+
+            deleteInput.checked = true;
+
+            row.classList.add("d-none");
+
+        } else {
+
+            row.remove();
+
+        }
+
+        calculateTotals();
+
+    });
+
+
+    // -----------------------------------------
+    // Product Change
+    // -----------------------------------------
+
+    tableBody.addEventListener("change", function (event) {
+
+        if (event.target.classList.contains("product-select")) {
+
+            loadProductPrice(event.target);
+
+        }
+
+        calculateTotals();
+
+    });
+
+
+    // -----------------------------------------
+    // Quantity / Price / Discount Change
+    // -----------------------------------------
+
+    tableBody.addEventListener("input", function () {
+
+        calculateTotals();
+
+    });
+
+
+    // -----------------------------------------
+    // Initial Calculation
+    // -----------------------------------------
+
+    calculateTotals();
+
+
+    // -----------------------------------------
+    // Existing Sales Order on Edit
+    // -----------------------------------------
+
+    if (orderSelect.value) {
+
+        loadSalesOrder(orderSelect.value);
+
+    }
+
+});
+</script>
+
+{% endblock %}
